@@ -121,7 +121,9 @@ int init_raylib(Config *cfg){
   SetTraceLogLevel(LOG_DEBUG);
 #endif
   if(cfg->LOG_INFO)SetTraceLogLevel(LOG_NONE);
-  SetConfigFlags(FLAG_MSAA_4X_HINT | (cfg->ENABLE_FLAG ? FLAG_WINDOW_TRANSPARENT | FLAG_WINDOW_UNDECORATED : 0));
+  // Pas de FLAG_MSAA_4X_HINT : sur certains GPU, GLFW abandonne la transparence pour l'obtenir
+  // et la fenêtre devient un carré opaque. Les bords sont lissés par les shaders.
+  if(cfg->ENABLE_FLAG)SetConfigFlags(FLAG_WINDOW_TRANSPARENT | FLAG_WINDOW_UNDECORATED);
   int size = 2 * cfg->RADIUS * (1 + RING_MARGIN);
   if(cfg->ENABLE_FLAG)setup_hyprland(cfg->W_TITLE);
   InitWindow(size + 2 * cfg->OFFSET, size, cfg->W_TITLE);

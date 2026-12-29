@@ -53,6 +53,61 @@ static const char *FRAGMENT_SHADER =
   "  finalColor = vec4(color, mask);\n"
   "}\n";
 
+// Disque de fond, anneau et arc de position
+static const char *FRAME_SHADER =
+  "#version 330\n"
+  "in vec2 pos;\n"
+  "uniform vec2 center;\n"
+  "uniform vec3 radii;\n"       // rayon du disque, rayon de l'anneau, épaisseur de l'arc
+  "uniform vec2 arc;\n"         // angle du milieu et demi-ouverture, en radians
+  "uniform vec4 bg;\n"
+  "uniform vec4 ring;\n"
+  "uniform vec4 accent;\n"
+  "out vec4 finalColor;\n"
+  "float cover(float d) { return clamp(0.5 - d, 0.0, 1.0); }\n"
+  "vec4 over(vec4 dst, vec4 src, float mask) {\n"  // couleurs multipliées par leur alpha
+  "  float a = src.a * mask;\n"
+  "  return vec4(src.rgb * a, a) + dst * (1.0 - a);\n"
+  "}\n"
+  "void main() {\n"
+  "  vec2 p = pos - center;\n"
+  "  float dist = length(p);\n"
+  "  vec4 color = over(vec4(0.0), bg, cover(dist - radii.x));\n"
+  "  color = over(color, ring, cover(abs(dist - radii.y) - radii.z * 0.25));\n"
+  "  float c = cos(arc.x), s = sin(arc.x);\n"
+  "  vec2 q = vec2(c * p.x + s * p.y, abs(c * p.y - s * p.x));\n"  // repère centré sur l'arc
+  "  vec2 end = radii.y * vec2(cos(arc.y), sin(arc.y));\n"
+  "  bool inArc = atan(q.y, q.x) < arc.y;\n"
+  "  float d = inArc ? abs(dist - radii.y) : length(q - end);\n"
+  "  color = over(color, accent, cover(d - radii.z * 0.5));\n"
+  "  finalColor = vec4(color.rgb / max(color.a, 0.0001), color.a);\n"
+  "}\n";
+
+static const char *PILL_SHADER =
+  "#version 330\n"
+  "in vec2 pos;\n"
+  "uniform vec2 center;\n"
+  "uniform vec2 halfSize;\n"
+  "uniform vec4 color;\n"
+  "out vec4 finalColor;\n"
+  "void main() {\n"
+  "  vec2 p = abs(pos - center);\n"
+  "  float d = length(vec2(max(p.x - halfSize.x + halfSize.y, 0.0), p.y)) - halfSize.y;\n"
+  "  finalColor = vec4(color.rgb, color.a * clamp(0.5 - d, 0.0, 1.0));\n"
+  "}\n";
+
+static Shader load_shader(const char *fragment){
+  Shader shader = LoadShaderFromMemory(VERTEX_SHADER, fragment);
+  if(shader.id == rlGetShaderIdDefault())
+    fprintf(stderr, "Shader non compilé (OpenGL 3.3 requis), l'affichage sera dégradé\n");
+  return shader;
+}
+
+static void set_color(Shader shader, int loc, Color color){
+  Vector4 value = ColorNormalize(color);
+  SetShaderValue(shader, loc, &value, SHADER_UNIFORM_VEC4);
+}
+
 static Font load_ui_font(const Config *cfg, bool *custom){
   char path[1024] = {0};
   if(cfg->FONT_PATH){
@@ -80,9 +135,20 @@ static Font load_ui_font(const Config *cfg, bool *custom){
 }
 
 void init_ui(Ui *ui, Config *cfg){
-  ui->shader = LoadShaderFromMemory(VERTEX_SHADER, FRAGMENT_SHADER);
-  if(ui->shader.id == rlGetShaderIdDefault())
-    fprintf(stderr, "Shader non compilé (OpenGL 3.3 requis), l'affichage sera dégradé\n");
+  ui->frame = load_shader(FRAME_SHADER);
+  ui->loc_frame_center = GetShaderLocation(ui->frame, "center");
+  ui->loc_frame_radii = GetShaderLocation(ui->frame, "radii");
+  ui->loc_frame_arc = GetShaderLocation(ui->frame, "arc");
+  ui->loc_frame_bg = GetShaderLocation(ui->frame, "bg");
+  ui->loc_frame_ring = GetShaderLocation(ui->frame, "ring");
+  ui->loc_frame_accent = GetShaderLocation(ui->frame, "accent");
+
+  ui->pill = load_shader(PILL_SHADER);
+  ui->loc_pill_center = GetShaderLocation(ui->pill, "center");
+  ui->loc_pill_half = GetShaderLocation(ui->pill, "halfSize");
+  ui->loc_pill_color = GetShaderLocation(ui->pill, "color");
+
+  ui->shader = load_shader(FRAGMENT_SHADER);
   ui->loc_center = GetShaderLocation(ui->shader, "center");
   ui->loc_radius = GetShaderLocation(ui->shader, "radius");
   ui->loc_band = GetShaderLocation(ui->shader, "band");
@@ -99,6 +165,8 @@ void init_ui(Ui *ui, Config *cfg){
 void unload_ui(Ui *ui){
   if(ui->custom_font) UnloadFont(ui->font);
   if(ui->shader.id) UnloadShader(ui->shader);
+  if(ui->frame.id) UnloadShader(ui->frame);
+  if(ui->pill.id) UnloadShader(ui->pill);
 }
 
 size_t selected_index(const View *v){
@@ -168,24 +236,23 @@ static void draw_band(const Ui *ui, Texture2D tex, float slot, Vector2 center, c
   EndShaderMode();
 }
 
-// Anneau autour du disque : l'arc coloré indique la position dans la liste, qui boucle elle aussi
-static void draw_ring(const View *v, Vector2 center, const Config *cfg){
-  float radius = cfg->RADIUS * (1 + RING_MARGIN * 0.45f);
-  float thick = fmaxf(cfg->RADIUS * 0.018f, 2);
-  DrawRing(center, radius - thick / 4, radius + thick / 4, 0, 360, 180, GetColor(cfg->FG_COLOR));
+// Fond et anneau : l'application est un seul cercle plein.
+// L'arc coloré indique la position dans la liste, qui boucle elle aussi.
+static void draw_frame(const Ui *ui, const View *v, Vector2 center, const Config *cfg){
+  float outer = cfg->RADIUS * (1 + RING_MARGIN) - 1;
+  float radii[3] = {outer, cfg->RADIUS * (1 + RING_MARGIN * 0.45f), fmaxf(cfg->RADIUS * 0.018f, 2)};
+  float step = 2 * PI / v->nombre_img;
+  float arc[2] = {(selected_index(v) - v->shift) * step - PI / 2, fmaxf(step, 10 * DEG2RAD) / 2};
 
-  Color accent = GetColor(cfg->BG_HOVER_COLOR);
-  float span = fmaxf(360.0f / v->nombre_img, 10);
-  float angle = (selected_index(v) - v->shift) * 360.0f / v->nombre_img - 90;
-  float from = angle - span / 2, to = angle + span / 2;
-  DrawRing(center, radius - thick / 2, radius + thick / 2, from, to, 90, accent);
-  for(int i = 0; i < 2; ++i){
-    // Demi-disques aux extrémités de l'arc
-    float end = (i ? to : from);
-    Vector2 p = {center.x + cosf(end * DEG2RAD) * radius, center.y + sinf(end * DEG2RAD) * radius};
-    float start = i ? end : end + 180;
-    DrawCircleSector(p, thick / 2, start, start + 180, 16, accent);
-  }
+  BeginShaderMode(ui->frame);
+    SetShaderValue(ui->frame, ui->loc_frame_center, &center, SHADER_UNIFORM_VEC2);
+    SetShaderValue(ui->frame, ui->loc_frame_radii, radii, SHADER_UNIFORM_VEC3);
+    SetShaderValue(ui->frame, ui->loc_frame_arc, arc, SHADER_UNIFORM_VEC2);
+    set_color(ui->frame, ui->loc_frame_bg, GetColor(cfg->BG_COLOR));
+    set_color(ui->frame, ui->loc_frame_ring, GetColor(cfg->FG_COLOR));
+    set_color(ui->frame, ui->loc_frame_accent, GetColor(cfg->BG_HOVER_COLOR));
+    DrawRectangleRec((Rectangle){center.x - outer - 1, center.y - outer - 1, 2 * outer + 2, 2 * outer + 2}, WHITE);
+  EndShaderMode();
 }
 
 static void draw_name(const Ui *ui, const char *path, float alpha, Vector2 center, const Config *cfg){
@@ -204,8 +271,15 @@ static void draw_name(const Ui *ui, const char *path, float alpha, Vector2 cente
   }
 
   float y = center.y + cfg->RADIUS * SLOT_HEIGHT[CENTER_SLOT] / 2 - dim.y * 1.7f;
-  Rectangle pill = {center.x - dim.x / 2 - size * 0.7f, y - size * 0.2f, dim.x + size * 1.4f, dim.y + size * 0.4f};
-  DrawRectangleRounded(pill, 1, 16, Fade(BLACK, 0.55f * alpha));
+  Vector2 half = {dim.x / 2 + size * 0.7f, dim.y / 2 + size * 0.2f};
+  Vector2 middle = {center.x, y + dim.y / 2};
+  BeginShaderMode(ui->pill);
+    SetShaderValue(ui->pill, ui->loc_pill_center, &middle, SHADER_UNIFORM_VEC2);
+    SetShaderValue(ui->pill, ui->loc_pill_half, &half, SHADER_UNIFORM_VEC2);
+    set_color(ui->pill, ui->loc_pill_color, Fade(BLACK, 0.55f * alpha));
+    DrawRectangleRec((Rectangle){middle.x - half.x - 1, middle.y - half.y - 1, 2 * half.x + 2, 2 * half.y + 2}, WHITE);
+  EndShaderMode();
+
   Color color = GetColor(cfg->FG_HOVER_COLOR);
   color.a *= alpha;
   DrawTextEx(ui->font, name, (Vector2){center.x - dim.x / 2, y}, size, 1, color);
@@ -224,8 +298,7 @@ void draw_ui(const Ui *ui, ImageObjList img_list, const View *v, const Config *c
   rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
   BeginBlendMode(BLEND_CUSTOM_SEPARATE);
 
-  // Le fond va jusqu'au bord de la fenêtre et passe sous l'anneau : l'application est un seul cercle plein
-  DrawCircleSector(center, cfg->RADIUS * (1 + RING_MARGIN) - 1, 0, 360, 180, GetColor(cfg->BG_COLOR));
+  draw_frame(ui, v, center, cfg);
 
   if(cfg->ENABLE_TEXTURE){
     int n = v->nombre_img;
@@ -237,7 +310,6 @@ void draw_ui(const Ui *ui, ImageObjList img_list, const View *v, const Config *c
     }
   }
 
-  draw_ring(v, center, cfg);
   if(cfg->ENABLE_FILENAME)
     draw_name(ui, img_list.list[selected_index(v)].file_path, fmaxf(1 - fabsf(v->shift), 0), center, cfg);
 

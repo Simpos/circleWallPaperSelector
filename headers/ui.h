@@ -17,6 +17,10 @@ typedef struct {
 typedef struct {
   Shader shader;
   int loc_center, loc_radius, loc_band, loc_half_width, loc_ratio, loc_focus, loc_shade, loc_accent;
+  Shader frame;      // disque de fond et anneau
+  int loc_frame_center, loc_frame_radii, loc_frame_arc, loc_frame_bg, loc_frame_ring, loc_frame_accent;
+  Shader pill;       // étiquette du nom
+  int loc_pill_center, loc_pill_half, loc_pill_color;
   Font font;
   bool custom_font;
 } Ui;
