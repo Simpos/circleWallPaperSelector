@@ -11,7 +11,7 @@ typedef struct {
   float scroll_delay;
   float next_scroll_time;
   size_t *current_index;
-  int number_img;
+  size_t number_img;
 }Scroller;
 
 void reset_scroller(Scroller *scr);
