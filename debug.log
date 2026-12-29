@@ -1,0 +1,108 @@
+[DEBUG] default-config : /home/sim/code/circleWallPaperSelector/default-config (trouvé)
+[DEBUG] config : /home/sim/code/circleWallPaperSelector/config
+[DEBUG] radius=200 offset=200 max-number-img=70 enable-texture=1 enable-filename=0 miniatures=400x222
+INFO: Initializing raylib 6.5-dev
+INFO: Platform backend: DESKTOP (GLFW)
+INFO: Supported raylib modules:
+INFO:     > rcore:..... loaded (mandatory)
+INFO:     > rlgl:...... loaded (mandatory)
+INFO:     > rshapes:... loaded (optional)
+INFO:     > rtextures:. loaded (optional)
+INFO:     > rtext:..... loaded (optional)
+INFO:     > rmodels:... loaded (optional)
+INFO:     > raudio:.... loaded (optional)
+INFO: DISPLAY: Device initialized successfully 
+INFO:     > Display size: 1280 x 720
+INFO:     > Screen size:  800 x 400
+INFO:     > Render size:  800 x 400
+INFO:     > Viewport offsets: 0, 0
+INFO: GLAD: OpenGL extensions loaded successfully
+INFO: GL: Supported extensions count: 241
+INFO: GL: OpenGL device information:
+INFO:     > Vendor:   AMD
+INFO:     > Renderer: AMD Radeon Graphics (radeonsi, renoir, ACO, DRM 3.64, 7.3.10-300.fc45.x86_64)
+INFO:     > Version:  4.6 (Core Profile) Mesa 26.3.2
+INFO:     > GLSL:     4.60
+INFO: GL: VAO extension detected, VAO functions loaded successfully
+INFO: GL: NPOT textures extension detected, full NPOT textures supported
+INFO: GL: DXT compressed textures supported
+INFO: GL: ETC2/EAC compressed textures supported
+INFO: PLATFORM: DESKTOP (GLFW - X11): Initialized successfully
+DEBUG: TEXTURE: Load mipmap level 0 (1 x 1), size: 4, offset: 0
+INFO: TEXTURE: [ID 1] Texture loaded successfully (1x1 | R8G8B8A8 | 1 mipmaps)
+INFO: TEXTURE: [ID 1] Default texture loaded successfully
+INFO: SHADER: [ID 1] Vertex shader compiled successfully
+INFO: SHADER: [ID 2] Fragment shader compiled successfully
+INFO: SHADER: [ID 3] Program shader loaded successfully
+INFO: SHADER: [ID 3] Default shader loaded successfully
+INFO: RLGL: Render batch vertex buffers loaded successfully in RAM (CPU)
+INFO: RLGL: Render batch vertex buffers loaded successfully in VRAM (GPU)
+INFO: RLGL: Default OpenGL state initialized successfully
+DEBUG: TEXTURE: Load mipmap level 0 (128 x 128), size: 32768, offset: 0
+INFO: TEXTURE: [ID 2] Texture loaded successfully (128x128 | GRAY_ALPHA | 1 mipmaps)
+INFO: FONT: Default font loaded successfully (224 glyphs)
+INFO: SYSTEM: Working Directory: /home/sim/code/circleWallPaperSelector
+INFO: TIMER: Target time per frame: 16.667 milliseconds
+[DEBUG] dossier d'images : /home/sim/Pictures/wallpapers (config)
+INFO: FILEIO: [/home/sim/Pictures/wallpapers/John-Martin-Pandemonium.png] File loaded successfully
+INFO: IMAGE: Data loaded successfully (960x633 | R8G8B8 | 1 mipmaps)
+[DEBUG] image 960x633 : /home/sim/Pictures/wallpapers/John-Martin-Pandemonium.png
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_John-Martin-Pandemonium.png] File saved successfully
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_John-Martin-Pandemonium.png] Image exported successfully
+DEBUG: TEXTURE: Load mipmap level 0 (400 x 222), size: 266400, offset: 0
+INFO: TEXTURE: [ID 3] Texture loaded successfully (400x222 | R8G8B8 | 1 mipmaps)
+INFO: FILEIO: [/home/sim/Pictures/wallpapers/girl-head.png] File loaded successfully
+INFO: IMAGE: Data loaded successfully (1920x1080 | R8G8B8 | 1 mipmaps)
+[DEBUG] image 1920x1080 : /home/sim/Pictures/wallpapers/girl-head.png
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_girl-head.png] File saved successfully
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_girl-head.png] Image exported successfully
+DEBUG: TEXTURE: Load mipmap level 0 (400 x 222), size: 266400, offset: 0
+INFO: TEXTURE: [ID 4] Texture loaded successfully (400x222 | R8G8B8 | 1 mipmaps)
+INFO: FILEIO: [/home/sim/Pictures/wallpapers/gruvbox-flower.png] File loaded successfully
+INFO: IMAGE: Data loaded successfully (4632x2816 | R8G8B8 | 1 mipmaps)
+[DEBUG] image 4632x2816 : /home/sim/Pictures/wallpapers/gruvbox-flower.png
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_gruvbox-flower.png] File saved successfully
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_gruvbox-flower.png] Image exported successfully
+DEBUG: TEXTURE: Load mipmap level 0 (400 x 222), size: 266400, offset: 0
+INFO: TEXTURE: [ID 5] Texture loaded successfully (400x222 | R8G8B8 | 1 mipmaps)
+INFO: FILEIO: [/home/sim/Pictures/wallpapers/lady.png] File loaded successfully
+INFO: IMAGE: Data loaded successfully (1920x1080 | R8G8B8A8 | 1 mipmaps)
+[DEBUG] image 1920x1080 : /home/sim/Pictures/wallpapers/lady.png
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_lady.png] File saved successfully
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_lady.png] Image exported successfully
+DEBUG: TEXTURE: Load mipmap level 0 (400 x 222), size: 355200, offset: 0
+INFO: TEXTURE: [ID 6] Texture loaded successfully (400x222 | R8G8B8A8 | 1 mipmaps)
+INFO: FILEIO: [/home/sim/Pictures/wallpapers/wallhaven-d8dddl.png] File loaded successfully
+INFO: IMAGE: Data loaded successfully (3742x2865 | R8G8B8 | 1 mipmaps)
+[DEBUG] image 3742x2865 : /home/sim/Pictures/wallpapers/wallhaven-d8dddl.png
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_wallhaven-d8dddl.png] File saved successfully
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_wallhaven-d8dddl.png] Image exported successfully
+DEBUG: TEXTURE: Load mipmap level 0 (400 x 222), size: 266400, offset: 0
+INFO: TEXTURE: [ID 7] Texture loaded successfully (400x222 | R8G8B8 | 1 mipmaps)
+INFO: FILEIO: [/home/sim/Pictures/wallpapers/wallhaven-jerjv5.png] File loaded successfully
+INFO: IMAGE: Data loaded successfully (4810x2706 | R8G8B8 | 1 mipmaps)
+[DEBUG] image 4810x2706 : /home/sim/Pictures/wallpapers/wallhaven-jerjv5.png
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_wallhaven-jerjv5.png] File saved successfully
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_wallhaven-jerjv5.png] Image exported successfully
+DEBUG: TEXTURE: Load mipmap level 0 (400 x 222), size: 266400, offset: 0
+INFO: TEXTURE: [ID 8] Texture loaded successfully (400x222 | R8G8B8 | 1 mipmaps)
+INFO: FILEIO: [/home/sim/Pictures/wallpapers/wallhaven-ogweom.png] File loaded successfully
+INFO: IMAGE: Data loaded successfully (5640x2400 | R8G8B8 | 1 mipmaps)
+[DEBUG] image 5640x2400 : /home/sim/Pictures/wallpapers/wallhaven-ogweom.png
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_wallhaven-ogweom.png] File saved successfully
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_wallhaven-ogweom.png] Image exported successfully
+DEBUG: TEXTURE: Load mipmap level 0 (400 x 222), size: 266400, offset: 0
+INFO: TEXTURE: [ID 9] Texture loaded successfully (400x222 | R8G8B8 | 1 mipmaps)
+INFO: FILEIO: [/home/sim/Pictures/wallpapers/wallhaven-wq3q77.png] File loaded successfully
+INFO: IMAGE: Data loaded successfully (2408x1365 | R8G8B8 | 1 mipmaps)
+[DEBUG] image 2408x1365 : /home/sim/Pictures/wallpapers/wallhaven-wq3q77.png
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_wallhaven-wq3q77.png] File saved successfully
+INFO: FILEIO: [/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_400x222_wallhaven-wq3q77.png] Image exported successfully
+DEBUG: TEXTURE: Load mipmap level 0 (400 x 222), size: 266400, offset: 0
+INFO: TEXTURE: [ID 10] Texture loaded successfully (400x222 | R8G8B8 | 1 mipmaps)
+[DEBUG] 8 image(s) chargée(s) depuis /home/sim/Pictures/wallpapers
+/home/sim/Pictures/wallpapers/lady.png
+INFO: TEXTURE: [ID 2] Unloaded texture data from VRAM (GPU)
+INFO: SHADER: [ID 3] Default shader unloaded successfully
+INFO: TEXTURE: [ID 1] Default texture unloaded successfully
+INFO: Window closed successfully

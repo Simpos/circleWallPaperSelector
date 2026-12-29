@@ -26,3 +26,4 @@ window-title = RaylibCircle
 # Exemples :
 # script = ~/.config/circlePaper/set-wallpaper.sh
 # script = feh --bg-fill
+folder-path = /home/sim/Pictures/wallpapers
