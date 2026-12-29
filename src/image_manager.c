@@ -16,11 +16,7 @@ void fetch_file(const char* folder_path, ImageObjList *img_list,int width,int he
 
   // Le shell remplace ~ dans un argument, mais pas dans le fichier de config
   char folder[1024];
-  const char *home = getenv("HOME");
-  if (home && folder_path[0] == '~' && (folder_path[1] == '/' || folder_path[1] == '\0'))
-      snprintf(folder, sizeof(folder), "%s%s", home, folder_path + 1);
-  else
-      snprintf(folder, sizeof(folder), "%s", folder_path);
+  expand_home(folder_path, folder, sizeof(folder));
 
   dir = opendir(folder);
   if (dir == NULL) {
@@ -93,6 +89,15 @@ static void get_cache_dir(char *path, size_t size) {
     mkdir(path, 0755);
 }
 
+// Les images sont réduites dans les petites cases : les mipmaps évitent le scintillement
+static bool finish_texture(Texture2D *texture) {
+    if (texture->id == 0) return false;
+    GenTextureMipmaps(texture);
+    SetTextureFilter(*texture, TEXTURE_FILTER_TRILINEAR);
+    SetTextureWrap(*texture, TEXTURE_WRAP_CLAMP);
+    return true;
+}
+
 static bool load_img(ImageObj *img,int width, int height) {
     const char *fileName = GetFileName(img->file_path); 
     
@@ -101,12 +106,12 @@ static bool load_img(ImageObj *img,int width, int height) {
 
     // La taille fait partie du nom pour ne pas réutiliser une miniature d'une autre dimension
     char cache_path[2048];
-    snprintf(cache_path, sizeof(cache_path), "%s/wallpaper_cache_%dx%d_%s", cache_dir, width, height, fileName);
+    snprintf(cache_path, sizeof(cache_path), "%s/wallpaper_cache_%dx%d_crop_%s", cache_dir, width, height, fileName);
 
     if (FileExists(cache_path)) {
         img->texture = LoadTexture(cache_path);
         DBG("cache %s : %s", img->texture.id ? "ok" : "illisible", cache_path);
-        if (img->texture.id != 0) return true;
+        if (finish_texture(&img->texture)) return true;
     }
 
     // Pas de miniature utilisable : on la crée depuis l'image d'origine
@@ -114,10 +119,18 @@ static bool load_img(ImageObj *img,int width, int height) {
     if (temp.data == NULL) return false;
     DBG("image %dx%d : %s", temp.width, temp.height, img->file_path);
 
+    // Recadre au centre à la bonne proportion, pour ne pas déformer l'image
+    // (en entiers : avec des dimensions décimales, ImageCrop écrit hors de sa mémoire)
+    int crop_w = temp.width, crop_h = temp.height;
+    if ((float)crop_w / crop_h > (float)width / height) crop_w = (float)crop_h * width / height;
+    else crop_h = (float)crop_w * height / width;
+    if (crop_w < 1) crop_w = 1;
+    if (crop_h < 1) crop_h = 1;
+    ImageCrop(&temp, (Rectangle){(temp.width - crop_w) / 2, (temp.height - crop_h) / 2, crop_w, crop_h});
     ImageResize(&temp, width, height);
     if (!ExportImage(temp, cache_path)) DBG("miniature non enregistrée : %s", cache_path);
 
     img->texture = LoadTextureFromImage(temp);
     UnloadImage(temp);
-    return img->texture.id != 0;
+    return finish_texture(&img->texture);
 }

@@ -34,6 +34,8 @@ int init_config(Config *cfg){
   ConfigMapping *cfg_map = NULL;
   da_push(cfg_map,((ConfigMapping){"window-title",  TYPE_STRING, &(cfg->W_TITLE)}));
   da_push(cfg_map,((ConfigMapping){"folder-path",  TYPE_STRING, &(cfg->IMG_FOLDER)}));
+  da_push(cfg_map,((ConfigMapping){"font-path",  TYPE_STRING, &(cfg->FONT_PATH)}));
+  da_push(cfg_map,((ConfigMapping){"script",  TYPE_STRING, &(cfg->SCRIPT)}));
 
   da_push(cfg_map,((ConfigMapping){"scroll-delay",  TYPE_FLOAT, &(cfg->SCROLL_DELAY)}));
   da_push(cfg_map,((ConfigMapping){"scroll-rate",  TYPE_FLOAT, &(cfg->SCROLL_RATE)}));
@@ -118,19 +120,35 @@ int init_raylib(Config *cfg){
   SetTraceLogLevel(LOG_DEBUG);
 #endif
   if(cfg->LOG_INFO)SetTraceLogLevel(LOG_NONE);
-  if(cfg->ENABLE_FLAG)SetConfigFlags(FLAG_WINDOW_TRANSPARENT | FLAG_WINDOW_UNDECORATED);
-  InitWindow(2 * cfg->RADIUS + 2 * cfg->OFFSET, 2 * cfg->RADIUS, cfg->W_TITLE);
+  SetConfigFlags(FLAG_MSAA_4X_HINT | (cfg->ENABLE_FLAG ? FLAG_WINDOW_TRANSPARENT | FLAG_WINDOW_UNDECORATED : 0));
+  int size = 2 * cfg->RADIUS * (1 + RING_MARGIN);
+  InitWindow(size + 2 * cfg->OFFSET, size, cfg->W_TITLE);
   SetTargetFPS(60);
   return 0;
 }
 
+// Remplace le programme par le script, qui reçoit le chemin de l'image en premier argument.
+// Ne revient qu'en cas d'erreur.
+static int run_script(const char *script, const char *img_path){
+  // Le chemin passe par $1 et n'est jamais interprété par le shell
+  size_t size = strlen(script) + sizeof(" \"$1\"");
+  char *command = malloc(size);
+  if(!command) return 1;
+  snprintf(command, size, strstr(script, "$1") ? "%s" : "%s \"$1\"", script);
+  DBG("script : %s (image : %s)", command, img_path);
+  execl("/bin/sh", "sh", "-c", command, "circlePaper", img_path, (char*)NULL);
+  perror("Impossible de lancer le script");
+  free(command);
+  return 1;
+}
 
 int main(int argc, char *argv[]){
   int return_code = 0;
 
   Config cfg = {0};
   ImageObjList img_list = {0};
-  Form *form_list = NULL;
+  Ui ui = {0};
+  char *selected = NULL;
 
   if(init_config(&cfg)){
     return_code = 1;
@@ -143,20 +161,15 @@ int main(int argc, char *argv[]){
     goto FREE;
   }
 
-  form_list = (Form*)malloc(sizeof(Form) * 11);
-  if(!form_list){
-    fprintf(stderr, "Couldn't allocate memory for form_list\n");
-    return_code = 1;
-    goto FREE;
-  }
-  int y_position = cfg.P;
-  for(size_t index=0; index < 11; ++index){
-    init_form(form_list + index,&cfg,index,&y_position);
+  if (img_list.current == 0) {
+      fprintf(stderr,"Aucune image chargée depuis le dossier : %s\n", argc == 1 ? cfg.IMG_FOLDER : argv[1]);
+      return_code = 1;
+      goto FREE;
   }
 
+  init_ui(&ui,&cfg);
 
   View v = {0};
-  v.begin = 0;
   v.nombre_img = img_list.current;
 
   Scroller scr = {0};
@@ -166,24 +179,10 @@ int main(int argc, char *argv[]){
   scr.next_scroll_time = 0.0;
   scr.number_img = img_list.current;
 
-  reset_scroller(&scr);
-
-
-  if (img_list.current == 0) {
-      fprintf(stderr,"Aucune image chargée depuis le dossier : %s\n", argc == 1 ? cfg.IMG_FOLDER : argv[1]);
-      return_code = 1;
-      goto FREE;
-  }
-
-  // Avant le premier dessin, sinon les index dépassent la liste s'il y a moins de 11 images
-  set_index(form_list,&v);
-
   while(!WindowShouldClose()){
     BeginDrawing();
       ClearBackground(BLANK);
-      for(size_t i = 0; i < 11; ++i){
-        draw_form(img_list,form_list + i,&cfg, i == 5);
-      }
+      draw_ui(&ui,img_list,&v,&cfg);
     EndDrawing();
 
     reset_scroller(&scr);
@@ -203,17 +202,30 @@ int main(int argc, char *argv[]){
     }
 
     if(IsKeyPressed(KEY_ENTER)){
-      printf("%s\n",img_list.list[(v.begin + 5)%v.nombre_img].file_path);
+      // Chemin absolu, pour que le script marche depuis n'importe quel dossier
+      const char *path = img_list.list[selected_index(&v)].file_path;
+      selected = realpath(path, NULL);
+      if(!selected) selected = strdup(path);
       break;
     }
     
     move(&scr);
-    set_index(form_list,&v);
+    update_view(&v, scr.down - scr.up, GetFrameTime());
   }
 
 FREE:
-  free(form_list);
+  if(IsWindowReady()){
+    unload_ui(&ui);
+    unload_img_list(img_list);
+    CloseWindow();
+  }
   free(img_list.list);
-  if(IsWindowReady())CloseWindow();
+
+  if(selected){
+    printf("%s\n",selected);
+    fflush(stdout);
+    if(cfg.SCRIPT && *cfg.SCRIPT) return_code = run_script(cfg.SCRIPT, selected);
+    free(selected);
+  }
   return return_code;
 }

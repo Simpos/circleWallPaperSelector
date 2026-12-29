@@ -1,9 +1,9 @@
 radius = 200
 offset = 0
-background-color = 0xff000055
-foreground-color = 0xffffff
-background-hover-color = 0x00ff00aa
-foreground-hover-color = 0x00ff00aa
+background-color = 0x12121ae6
+foreground-color = 0xffffff33
+background-hover-color = 0xffb86cff
+foreground-hover-color = 0xffffffff
 view-count = 0
 font-size = 0
 text-x-offset = 0

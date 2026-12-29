@@ -2,7 +2,7 @@
 #define CONFIG_PARSER_H
 
 
-#define MAX_LINE_LENGTH 100
+#define MAX_LINE_LENGTH 2048
 
 #include <stdbool.h>
 #include <stdarg.h>
@@ -14,7 +14,6 @@
 typedef struct {
   int RADIUS;
   int OFFSET;
-  int P;
   long int BG_COLOR;
   long int FG_COLOR;
   long int BG_HOVER_COLOR;
@@ -24,6 +23,8 @@ typedef struct {
   int FONT_SIZE;
   int TEXT_X_OFFSET;
   char *IMG_FOLDER;
+  char *FONT_PATH;
+  char *SCRIPT; // commande lancée avec l'image choisie
 
   float SCROLL_DELAY; // 400ms avant que le défilement continu commence
   float SCROLL_RATE; // 80ms entre chaque saut d'image pendant le maintien
@@ -60,6 +61,9 @@ int read_file(const char *file_path,Config *cfg,ConfigMapping *cfg_map);
 // -- Config part --
 void init_default_config(Config *cfg);
 void print_config(Config *cfg);
+
+// Copie `path` dans `out` en remplaçant un ~ initial par $HOME
+void expand_home(const char *path, char *out, size_t size);
 
 #endif
 
@@ -212,14 +216,22 @@ int read_file(const char *file_path,Config *cfg, ConfigMapping *cfg_map){
     return 1;
 }
 
+void expand_home(const char *path, char *out, size_t size){
+  const char *home = getenv("HOME");
+  if(home && path[0] == '~' && (path[1] == '/' || path[1] == '\0'))
+    snprintf(out, size, "%s%s", home, path + 1);
+  else
+    snprintf(out, size, "%s", path);
+}
+
 // --------------- Config part -------------------
 void init_default_config(Config *cfg){
   // Mêmes valeurs que default-config, pour pouvoir démarrer sans aucun fichier
   cfg->RADIUS = 200;
-  cfg->BG_COLOR = 0xff000055;
-  cfg->FG_COLOR = 0xffffff;
-  cfg->BG_HOVER_COLOR = 0x00ff00aa;
-  cfg->FG_HOVER_COLOR = 0x00ff00aa;
+  cfg->BG_COLOR = 0x12121ae6;
+  cfg->FG_COLOR = 0xffffff33;
+  cfg->BG_HOVER_COLOR = 0xffb86cff;
+  cfg->FG_HOVER_COLOR = 0xffffffff;
   cfg->SCROLL_DELAY = 0.4;
   cfg->SCROLL_RATE = 0.08;
   cfg->MAX_NUMBER_IMG = 50;
@@ -233,7 +245,6 @@ void init_default_config(Config *cfg){
   char folder[1024];
   snprintf(folder, sizeof(folder), "%s/Images/wallpaper/", home ? home : ".");
   cfg->IMG_FOLDER = strdup(folder);
-  cfg->P = (cfg->RADIUS * 10) / 400;
 }
 
 #endif

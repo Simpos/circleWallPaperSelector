@@ -4,35 +4,31 @@
 #include "configParser.h"
 #include "image_manager.h"
 
-
-#define FONT_POWER_DICREASE 1.1
-#define FONT_SCALE 25
+#define SLOT_COUNT 11                 // nombre d'images visibles
+#define CENTER_SLOT (SLOT_COUNT / 2)  // case de l'image sélectionnée
+#define RING_MARGIN 0.12f             // place autour du disque pour l'anneau, en fraction du rayon
 
 typedef struct {
-  size_t begin;
-  size_t end; // vraiment util à voir
+  size_t begin;      // index de l'image dans la première case
   size_t nombre_img;
+  float shift;       // décalage de l'animation, en nombre de cases (0 = au repos)
 } View;
 
 typedef struct {
-  Vector2 a,b,c;
-} Triangle;
+  Shader shader;
+  int loc_center, loc_radius, loc_band, loc_half_width, loc_ratio, loc_focus, loc_shade, loc_accent;
+  Font font;
+  bool custom_font;
+} Ui;
 
-typedef struct {
-  Rectangle rec;
-  Triangle trl_l;
-  Triangle trl_r;
-  size_t img_index;
-}Form;
+void init_ui(Ui *ui, Config *cfg);
+void unload_ui(Ui *ui);
 
+size_t selected_index(const View *v);
 
-// init form
-void init_form(Form *f, Config *cfg, size_t index, int *y_position);
+// Fait avancer l'animation, `move` vaut -1, 0 ou 1 selon le défilement de cette frame
+void update_view(View *v, int move, float dt);
 
-void set_index(Form *f,View *v);
-
-// draw part
-void draw_text_rect_center(Font font, const char* text, int fontSize, Rectangle rec, Color color);
-void draw_form(ImageObjList img_list, Form *f, Config *cfg, bool center);
+void draw_ui(const Ui *ui, ImageObjList img_list, const View *v, const Config *cfg);
 
 #endif

@@ -1,8 +1,12 @@
-# specify the color
-background-color = 0xff000055
-foreground-color = 0xffff00aa
-foreground-hover-color = 0xff0000aa
-background-hover-color = 0x00ff00aa
+# Couleurs au format 0xRRGGBBAA
+#   background-color       : fond du disque
+#   foreground-color       : anneau
+#   background-hover-color : accent (image choisie et position sur l'anneau)
+#   foreground-hover-color : nom de l'image
+background-color = 0x12121ae6
+foreground-color = 0xffffff33
+foreground-hover-color = 0xffffffff
+background-hover-color = 0xffb86cff
 
 view-count = 5
 font-size = 20
@@ -17,3 +21,8 @@ enable-texture = 1
 offset = 200
 max-number-img = 70
 window-title = RaylibCircle
+
+# Commande lancée après Entrée, avec le chemin de l'image en premier argument.
+# Exemples :
+# script = ~/.config/circlePaper/set-wallpaper.sh
+# script = feh --bg-fill
