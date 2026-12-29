@@ -5,6 +5,7 @@
 #include "image_manager.h"
 #include "ui.h"
 #include "event_handler.h"
+#include "debug.h"
 
 #include "da_header.h"
 
@@ -65,14 +66,26 @@ int init_config(Config *cfg){
   // Les deux fichiers sont optionnels : sans eux on garde les valeurs de init_default_config
   char path[1024];
   snprintf(path, sizeof(path), "%sdefault-config", GetApplicationDirectory());
+  DBG("default-config : %s (%s)", path, access(path, R_OK) == 0 ? "trouvé" : "absent");
   if(access(path, R_OK) == 0) read_file(path,cfg,cfg_map);
 
-  if(find_user_config(path, sizeof(path))) read_file(path,cfg,cfg_map);
+  if(find_user_config(path, sizeof(path))){
+    DBG("config : %s", path);
+    read_file(path,cfg,cfg_map);
+  }
   else fprintf(stderr, "No config file found, using default config\n");
 
   // Miniatures à la largeur de la case centrale (la plus grande)
   cfg->IMG_W = 2 * cfg->RADIUS;
   cfg->IMG_H = cfg->IMG_W / IMG_RATIO;
+
+#ifdef DEBUG
+  // En debug on ignore silent et log-info, qui masquent les erreurs
+  cfg->SILENT = false;
+  cfg->LOG_INFO = false;
+#endif
+  DBG("radius=%d offset=%d max-number-img=%d enable-texture=%d enable-filename=%d miniatures=%dx%d",
+      cfg->RADIUS, cfg->OFFSET, cfg->MAX_NUMBER_IMG, cfg->ENABLE_TEXTURE, cfg->ENABLE_FILENAME, cfg->IMG_W, cfg->IMG_H);
 
   da_free(cfg_map);
   return 0;
@@ -89,6 +102,7 @@ int init_img(int argc, char **argv, Config *cfg, ImageObjList *img_list){
     pprint(cfg,stderr,"Error memory allocation went wrong for the folder\n");
     return 1;
   }
+  DBG("dossier d'images : %s (%s)", folder_name, argc == 1 ? "config" : "argument");
   img_list->list = (ImageObj*)malloc(sizeof(ImageObj) * cfg->MAX_NUMBER_IMG);
   if(!img_list->list){
     fprintf(stderr, "Couldn't allocate memory for the image list\n");
@@ -100,6 +114,9 @@ int init_img(int argc, char **argv, Config *cfg, ImageObjList *img_list){
 }
 
 int init_raylib(Config *cfg){
+#ifdef DEBUG
+  SetTraceLogLevel(LOG_DEBUG);
+#endif
   if(cfg->LOG_INFO)SetTraceLogLevel(LOG_NONE);
   if(cfg->ENABLE_FLAG)SetConfigFlags(FLAG_WINDOW_TRANSPARENT | FLAG_WINDOW_UNDECORATED);
   InitWindow(2 * cfg->RADIUS + 2 * cfg->OFFSET, 2 * cfg->RADIUS, cfg->W_TITLE);
@@ -153,7 +170,7 @@ int main(int argc, char *argv[]){
 
 
   if (img_list.current == 0) {
-      fprintf(stderr,"Aucune image trouvée dans le dossier : %s\n", cfg.IMG_FOLDER);
+      fprintf(stderr,"Aucune image chargée depuis le dossier : %s\n", argc == 1 ? cfg.IMG_FOLDER : argv[1]);
       return_code = 1;
       goto FREE;
   }
