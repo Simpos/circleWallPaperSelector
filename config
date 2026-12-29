@@ -26,5 +26,8 @@ window-title = RaylibCircle
 # Exemples :
 # script = ~/.config/circlePaper/set-wallpaper.sh
 # script = ~/.config/circlePaper/set-wallpaper.sh hyprpaper
+# Avec les couleurs de pywal, appliquées aussi aux bordures de Hyprland :
+# script = ~/.config/circlePaper/set-wallpaper.sh --wal hyprpaper
+# Autre outil :
 # script = feh --bg-fill
 folder-path = /home/sim/Pictures/wallpapers

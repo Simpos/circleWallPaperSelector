@@ -40,6 +40,16 @@ script = ~/.config/circlePaper/set-wallpaper.sh hyprpaper
 hyprpaper est lancé s'il ne tourne pas. Il ne retient pas l'image après un redémarrage :
 pour la garder, mets-la aussi dans `~/.config/hypr/hyprpaper.conf`.
 
+Avec `--wal`, [pywal](https://github.com/dylanaraps/pywal) génère une palette à partir de l'image.
+Elle est appliquée aux terminaux et, sous Hyprland, aux bordures des fenêtres :
+
+```
+script = ~/.config/circlePaper/set-wallpaper.sh --wal hyprpaper
+```
+
+Les bordures reviennent à celles de ta config Hyprland après `hyprctl reload` ou un redémarrage.
+Leurs couleurs se choisissent dans la fonction `set_hyprland_borders` du script.
+
 Une commande simple marche aussi : `script = feh --bg-fill`.
 
 ### Hyprland
