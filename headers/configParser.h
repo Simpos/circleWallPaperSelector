@@ -4,6 +4,8 @@
 
 #define MAX_LINE_LENGTH 100
 
+#include <stdbool.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -43,7 +45,8 @@ typedef enum {
   TYPE_INT,
   TYPE_STRING,
   TYPE_LONG_INT,
-  TYPE_FLOAT
+  TYPE_FLOAT,
+  TYPE_BOOL
 } ParamType;
 
 typedef struct {
@@ -106,6 +109,19 @@ static void update_variable(const char *key, const char *value, Config *cfg, Con
                     }
                     *target = (int)val;
                     pprint(cfg,stderr,"Mis à jour (INT) : %s = %d\n", key, *target);
+                    break;
+                }
+                case TYPE_BOOL: {
+                    // Un bool ne fait qu'un octet : l'écrire via un int* écraserait les champs voisins
+                    bool *target = (bool *)mappings[i].target_var;
+                    char *endptr;
+                    long val = strtol(value, &endptr, 0);
+                    if(endptr == value || *endptr != '\0'){
+                      pprint(cfg,stderr,"Error : invalid value for '%s' : '%s'\n", key, value);
+                      return;
+                    }
+                    *target = val != 0;
+                    pprint(cfg,stderr,"Mis à jour (BOOL) : %s = %d\n", key, *target);
                     break;
                 }
                 case TYPE_LONG_INT : {
@@ -183,7 +199,7 @@ static void parse_line(char *line,Config *cfg, ConfigMapping *cfg_map){
 int read_file(const char *file_path,Config *cfg, ConfigMapping *cfg_map){
     FILE *file = fopen(file_path, "r");
     if (file == NULL) {
-        pprint(cfg,stderr,"Erreur d'ouverture du fichier de configuration");
+        pprint(cfg,stderr,"Erreur d'ouverture du fichier de configuration : %s\n", file_path);
         return 0; 
     }
 
@@ -198,8 +214,25 @@ int read_file(const char *file_path,Config *cfg, ConfigMapping *cfg_map){
 
 // --------------- Config part -------------------
 void init_default_config(Config *cfg){
+  // Mêmes valeurs que default-config, pour pouvoir démarrer sans aucun fichier
   cfg->RADIUS = 200;
-  cfg->IMG_FOLDER = strdup("/home/sim/Images/wallpaper/");
+  cfg->BG_COLOR = 0xff000055;
+  cfg->FG_COLOR = 0xffffff;
+  cfg->BG_HOVER_COLOR = 0x00ff00aa;
+  cfg->FG_HOVER_COLOR = 0x00ff00aa;
+  cfg->SCROLL_DELAY = 0.4;
+  cfg->SCROLL_RATE = 0.08;
+  cfg->MAX_NUMBER_IMG = 50;
+  cfg->SILENT = true;
+  cfg->LOG_INFO = true;
+  cfg->ENABLE_FLAG = true;
+  cfg->ENABLE_TEXTURE = true;
+  cfg->W_TITLE = strdup("circlePaper");
+
+  const char *home = getenv("HOME");
+  char folder[1024];
+  snprintf(folder, sizeof(folder), "%s/Images/wallpaper/", home ? home : ".");
+  cfg->IMG_FOLDER = strdup(folder);
   cfg->P = (cfg->RADIUS * 10) / 400;
 }
 

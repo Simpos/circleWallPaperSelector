@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include "image_manager.h"
 #include "ui.h"
 #include "event_handler.h"
@@ -10,7 +11,24 @@
 #define CONFIG_PARSER_IMPLEMENTATION
 #include "configParser.h"
 
-int init_config(Config *cfg,const char* file_path){
+#define IMG_RATIO 1.8
+
+// Cherche $XDG_CONFIG_HOME/circlePaper/config (ou ~/.config/...), puis `config` à côté de l'exécutable
+static bool find_user_config(char *path, size_t size){
+  const char *xdg = getenv("XDG_CONFIG_HOME");
+  const char *home = getenv("HOME");
+  if(xdg && *xdg){
+    snprintf(path, size, "%s/circlePaper/config", xdg);
+    if(access(path, R_OK) == 0) return true;
+  }else if(home){
+    snprintf(path, size, "%s/.config/circlePaper/config", home);
+    if(access(path, R_OK) == 0) return true;
+  }
+  snprintf(path, size, "%sconfig", GetApplicationDirectory());
+  return access(path, R_OK) == 0;
+}
+
+int init_config(Config *cfg){
   init_default_config(cfg);
   ConfigMapping *cfg_map = NULL;
   da_push(cfg_map,((ConfigMapping){"window-title",  TYPE_STRING, &(cfg->W_TITLE)}));
@@ -29,13 +47,13 @@ int init_config(Config *cfg,const char* file_path){
   da_push(cfg_map,((ConfigMapping){"font-size",  TYPE_INT, &(cfg->FONT_SIZE)}));
   da_push(cfg_map,((ConfigMapping){"text-x-offset",  TYPE_INT, &(cfg->TEXT_X_OFFSET)}));
   da_push(cfg_map,((ConfigMapping){"max-number-img",  TYPE_INT, &(cfg->MAX_NUMBER_IMG)}));
-  da_push(cfg_map,((ConfigMapping){"enable-flag",  TYPE_INT, &(cfg->ENABLE_FLAG)}));
+  da_push(cfg_map,((ConfigMapping){"enable-flag",  TYPE_BOOL, &(cfg->ENABLE_FLAG)}));
   da_push(cfg_map,((ConfigMapping){"offset",  TYPE_INT, &(cfg->OFFSET)}));
   da_push(cfg_map,((ConfigMapping){"radius",  TYPE_INT, &(cfg->RADIUS)}));
-  da_push(cfg_map,((ConfigMapping){"silent",  TYPE_INT, &(cfg->SILENT)}));
-  da_push(cfg_map,((ConfigMapping){"log-info",  TYPE_INT, &(cfg->LOG_INFO)}));
-  da_push(cfg_map,((ConfigMapping){"enable-filename",  TYPE_INT, &(cfg->ENABLE_FILENAME)}));
-  da_push(cfg_map,((ConfigMapping){"enable-texture",  TYPE_INT, &(cfg->ENABLE_TEXTURE)}));
+  da_push(cfg_map,((ConfigMapping){"silent",  TYPE_BOOL, &(cfg->SILENT)}));
+  da_push(cfg_map,((ConfigMapping){"log-info",  TYPE_BOOL, &(cfg->LOG_INFO)}));
+  da_push(cfg_map,((ConfigMapping){"enable-filename",  TYPE_BOOL, &(cfg->ENABLE_FILENAME)}));
+  da_push(cfg_map,((ConfigMapping){"enable-texture",  TYPE_BOOL, &(cfg->ENABLE_TEXTURE)}));
 
   da_push(cfg_map,((ConfigMapping){NULL, 0, NULL}));
 
@@ -44,15 +62,17 @@ int init_config(Config *cfg,const char* file_path){
     return 1;
   }
 
-  if(!read_file("/home/sim/code/circleRay/default-config",cfg,cfg_map)){
-    fprintf(stderr, "Couldn't load the config file at path %s, using default config\n",file_path);
-    return 1;
-  }
+  // Les deux fichiers sont optionnels : sans eux on garde les valeurs de init_default_config
+  char path[1024];
+  snprintf(path, sizeof(path), "%sdefault-config", GetApplicationDirectory());
+  if(access(path, R_OK) == 0) read_file(path,cfg,cfg_map);
 
-  if(!read_file(file_path,cfg,cfg_map)){
-    fprintf(stderr, "Couldn't load the config file at path %s, using default config\n",file_path);
-    return 1;
-  }
+  if(find_user_config(path, sizeof(path))) read_file(path,cfg,cfg_map);
+  else fprintf(stderr, "No config file found, using default config\n");
+
+  // Miniatures à la largeur de la case centrale (la plus grande)
+  cfg->IMG_W = 2 * cfg->RADIUS;
+  cfg->IMG_H = cfg->IMG_W / IMG_RATIO;
 
   da_free(cfg_map);
   return 0;
@@ -70,6 +90,10 @@ int init_img(int argc, char **argv, Config *cfg, ImageObjList *img_list){
     return 1;
   }
   img_list->list = (ImageObj*)malloc(sizeof(ImageObj) * cfg->MAX_NUMBER_IMG);
+  if(!img_list->list){
+    fprintf(stderr, "Couldn't allocate memory for the image list\n");
+    return 1;
+  }
   img_list->capacity = cfg->MAX_NUMBER_IMG;
   fetch_file(folder_name, img_list,cfg->IMG_W,cfg->IMG_H);
   return 0;
@@ -85,19 +109,23 @@ int init_raylib(Config *cfg){
 
 
 int main(int argc, char *argv[]){
-  const char *file_path_config = "/home/sim/code/circleRay/config";
   int return_code = 0;
 
   Config cfg = {0};
   ImageObjList img_list = {0};
+  Form *form_list = NULL;
 
-  if(init_config(&cfg, file_path_config))goto FREE;
+  if(init_config(&cfg)){
+    return_code = 1;
+    goto FREE;
+  }
   
   init_raylib(&cfg);
-  init_img(argc,argv,&cfg,&img_list);
-  
+  if(init_img(argc,argv,&cfg,&img_list)){
+    return_code = 1;
+    goto FREE;
+  }
 
-  Form *form_list = NULL;
   form_list = (Form*)malloc(sizeof(Form) * 11);
   if(!form_list){
     fprintf(stderr, "Couldn't allocate memory for form_list\n");
@@ -129,6 +157,9 @@ int main(int argc, char *argv[]){
       return_code = 1;
       goto FREE;
   }
+
+  // Avant le premier dessin, sinon les index dépassent la liste s'il y a moins de 11 images
+  set_index(form_list,&v);
 
   while(!WindowShouldClose()){
     BeginDrawing();
@@ -166,6 +197,6 @@ int main(int argc, char *argv[]){
 FREE:
   free(form_list);
   free(img_list.list);
-  CloseWindow();
+  if(IsWindowReady())CloseWindow();
   return return_code;
 }

@@ -87,7 +87,13 @@ void draw_form(ImageObjList img_list, Form *f, Config *cfg, bool center){
   //DrawRectangleRec(f->rec, color);
   //DrawTriangle(f->trl_l.a,f->trl_l.c,f->trl_l.b,color);
   //DrawTriangle(f->trl_r.a,f->trl_r.b,f->trl_r.c,color);
-  if(cfg->ENABLE_TEXTURE)DrawTextureV(img_list.list[f->img_index].texture,(Vector2){.x = f->rec.x, .y = f->rec.y},WHITE);
+  if(cfg->ENABLE_TEXTURE){
+    // Remplit la case sans déformer : on garde la bande centrale de l'image
+    Texture2D tex = img_list.list[f->img_index].texture;
+    float src_h = fminf(tex.height, tex.width * f->rec.height / f->rec.width);
+    Rectangle src = {.x = 0, .y = (tex.height - src_h) / 2, .width = tex.width, .height = src_h};
+    DrawTexturePro(tex,src,f->rec,(Vector2){0},0,WHITE);
+  }
   if(cfg->ENABLE_FILENAME)draw_text_rect_center(GetFontDefault(),img_list.list[f->img_index].file_path,get_font_size(f),f->rec,color_fg);
 }
 

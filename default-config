@@ -10,7 +10,7 @@ text-x-offset = 0
 scroll-delay = 0.4
 scroll-rate = 0.08
 
-folder-path = /home/sim/Images/wallpaper/
+# folder-path = /chemin/vers/images/  (par défaut : ~/Images/wallpaper/)
 
 enable-filename = 0
 enable-texture = 1

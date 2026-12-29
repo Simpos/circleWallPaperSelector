@@ -61,11 +61,28 @@ void unload_img_list(ImageObjList img) {
   }
 }
 
+// Dossier des miniatures ($XDG_CACHE_HOME ou ~/.cache), créé si besoin
+static void get_cache_dir(char *path, size_t size) {
+    const char *xdg = getenv("XDG_CACHE_HOME");
+    const char *home = getenv("HOME");
+    if (xdg && *xdg) snprintf(path, size, "%s", xdg);
+    else snprintf(path, size, "%s/.cache", home ? home : ".");
+    mkdir(path, 0755);
+
+    size_t len = strlen(path);
+    snprintf(path + len, size - len, "/wallpaper_thumbnail");
+    mkdir(path, 0755);
+}
+
 static void load_img(ImageObj *img,int width, int height) {
     const char *fileName = GetFileName(img->file_path); 
     
-    char cache_path[1024];
-    snprintf(cache_path, sizeof(cache_path), "/home/sim/.cache/wallpaper_thumbnail/wallpaper_cache_%s", fileName);
+    char cache_dir[1024];
+    get_cache_dir(cache_dir, sizeof(cache_dir));
+
+    // La taille fait partie du nom pour ne pas réutiliser une miniature d'une autre dimension
+    char cache_path[2048];
+    snprintf(cache_path, sizeof(cache_path), "%s/wallpaper_cache_%dx%d_%s", cache_dir, width, height, fileName);
 
     if (FileExists(cache_path)) {
         img->texture = LoadTexture(cache_path); 
