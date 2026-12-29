@@ -170,7 +170,7 @@ static void draw_band(const Ui *ui, Texture2D tex, float slot, Vector2 center, c
 
 // Anneau autour du disque : l'arc coloré indique la position dans la liste, qui boucle elle aussi
 static void draw_ring(const View *v, Vector2 center, const Config *cfg){
-  float radius = cfg->RADIUS * (1 + RING_MARGIN * 0.5f);
+  float radius = cfg->RADIUS * (1 + RING_MARGIN * 0.45f);
   float thick = fmaxf(cfg->RADIUS * 0.018f, 2);
   DrawRing(center, radius - thick / 4, radius + thick / 4, 0, 360, 180, GetColor(cfg->FG_COLOR));
 
@@ -224,7 +224,8 @@ void draw_ui(const Ui *ui, ImageObjList img_list, const View *v, const Config *c
   rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
   BeginBlendMode(BLEND_CUSTOM_SEPARATE);
 
-  DrawCircleSector(center, cfg->RADIUS * (1 + RING_MARGIN * 0.2f), 0, 360, 180, GetColor(cfg->BG_COLOR));
+  // Le fond va jusqu'au bord de la fenêtre et passe sous l'anneau : l'application est un seul cercle plein
+  DrawCircleSector(center, cfg->RADIUS * (1 + RING_MARGIN) - 1, 0, 360, 180, GetColor(cfg->BG_COLOR));
 
   if(cfg->ENABLE_TEXTURE){
     int n = v->nombre_img;

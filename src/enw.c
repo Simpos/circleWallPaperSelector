@@ -5,6 +5,7 @@
 #include "image_manager.h"
 #include "ui.h"
 #include "event_handler.h"
+#include "hyprland.h"
 #include "debug.h"
 
 #include "da_header.h"
@@ -122,6 +123,7 @@ int init_raylib(Config *cfg){
   if(cfg->LOG_INFO)SetTraceLogLevel(LOG_NONE);
   SetConfigFlags(FLAG_MSAA_4X_HINT | (cfg->ENABLE_FLAG ? FLAG_WINDOW_TRANSPARENT | FLAG_WINDOW_UNDECORATED : 0));
   int size = 2 * cfg->RADIUS * (1 + RING_MARGIN);
+  if(cfg->ENABLE_FLAG)setup_hyprland(cfg->W_TITLE);
   InitWindow(size + 2 * cfg->OFFSET, size, cfg->W_TITLE);
   SetTargetFPS(60);
   return 0;

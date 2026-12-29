@@ -12,4 +12,4 @@ case "$1" in
 esac
 
 set -x
-gcc $FLAGS -Iheaders ./src/enw.c ./src/image_manager.c ./src/ui.c ./src/event_handler.c -Wextra -Wall -lraylib -lGL -lm -ldl -lrt -lX11 -o circlePaper
+gcc $FLAGS -Iheaders ./src/enw.c ./src/image_manager.c ./src/ui.c ./src/event_handler.c ./src/hyprland.c -Wextra -Wall -lraylib -lGL -lm -ldl -lrt -lX11 -o circlePaper

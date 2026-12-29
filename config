@@ -18,12 +18,13 @@ scroll-rate = 0.06
 enable-filename = 0
 enable-flag = 1
 enable-texture = 1
-offset = 200
+offset = 0
 max-number-img = 70
 window-title = RaylibCircle
 
 # Commande lancée après Entrée, avec le chemin de l'image en premier argument.
 # Exemples :
 # script = ~/.config/circlePaper/set-wallpaper.sh
+# script = ~/.config/circlePaper/set-wallpaper.sh hyprpaper
 # script = feh --bg-fill
 folder-path = /home/sim/Pictures/wallpapers

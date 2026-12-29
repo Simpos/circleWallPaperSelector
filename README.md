@@ -20,7 +20,7 @@ Le fichier est cherché dans `~/.config/circlePaper/config`, puis à côté de l
 ### Changer le fond d'écran
 
 `script` est lancé après `Entrée`, avec le chemin de l'image en premier argument (`$1`).
-Un script prêt à l'emploi est fourni pour GNOME, KDE, swww, swaybg, feh, xwallpaper et nitrogen :
+Un script prêt à l'emploi est fourni pour hyprpaper, GNOME, KDE, swww, swaybg, feh, xwallpaper et nitrogen :
 
 ```bash
 mkdir -p ~/.config/circlePaper
@@ -31,13 +31,39 @@ cp scripts/set-wallpaper.sh ~/.config/circlePaper/
 script = ~/.config/circlePaper/set-wallpaper.sh
 ```
 
+L'outil est détecté automatiquement. Pour l'imposer, ajoute son nom :
+
+```
+script = ~/.config/circlePaper/set-wallpaper.sh hyprpaper
+```
+
+hyprpaper est lancé s'il ne tourne pas. Il ne retient pas l'image après un redémarrage :
+pour la garder, mets-la aussi dans `~/.config/hypr/hyprpaper.conf`.
+
 Une commande simple marche aussi : `script = feh --bg-fill`.
+
+### Hyprland
+
+Avec `enable-flag = 1`, l'application demande à Hyprland de n'afficher que le cercle : fenêtre
+flottante et centrée, sans bordure, ombre ni flou. Il n'y a rien à configurer.
+
+Si Hyprland refuse ces règles, ajoute-les à la main (`title` est le `window-title` de ta config),
+dans `hyprland.lua` :
+
+```lua
+hl.window_rule({
+  name = "circlepaper",
+  match = { title = "^(RaylibCircle)$" },
+  float = true, center = true, decorate = false, no_blur = true, rounding = 0,
+})
+```
 
 ### Apparence
 
 | Option | Rôle |
 |---|---|
 | `radius` | rayon du disque, en pixels |
+| `offset` | marge transparente à gauche et à droite (0 pour une fenêtre au plus près du cercle) |
 | `background-color` | fond du disque |
 | `foreground-color` | anneau |
 | `background-hover-color` | accent : image choisie et position sur l'anneau |
